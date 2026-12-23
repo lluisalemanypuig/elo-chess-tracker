@@ -46,7 +46,7 @@ async function fillRanking(_event: any) {
 	// "query" the server
 	const response = await serverCall({
 		route: ROUTES.QUERY_USER_RANKING,
-		body: {
+		query: {
 			timeControlId: timeControlId,
 		},
 	});

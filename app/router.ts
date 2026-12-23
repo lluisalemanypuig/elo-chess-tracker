@@ -89,7 +89,7 @@ import {
 	getQueryUserEdit,
 	getQueryUserHome,
 	getQueryUserList,
-	postQueryUserRanking,
+	getQueryUserRanking,
 } from '@server/query-user';
 import { getPageUserEdit, postUserEdit } from '@server/users-edit';
 import { getPageUserCreate, postUserCreate } from '@server/users-new';
@@ -255,7 +255,7 @@ defineEndpointActionGet(ROUTES.QUERY_USER_HOME, getQueryUserHome);
 defineEndpointActionGet(ROUTES.QUERY_USER_LIST, getQueryUserList);
 defineEndpointHTMX(ROUTES.QUERY_HTML_USER_LIST, getQueryHtmlUserList);
 defineEndpointActionGet(ROUTES.QUERY_USER_EDIT, getQueryUserEdit);
-defineEndpointActionPost(ROUTES.QUERY_USER_RANKING, postQueryUserRanking);
+defineEndpointActionGet(ROUTES.QUERY_USER_RANKING, getQueryUserRanking);
 
 // sending, receiving, accepting, setting result of challenges
 defineEndpointActionGet(

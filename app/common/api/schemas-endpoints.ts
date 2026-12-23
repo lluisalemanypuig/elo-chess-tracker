@@ -166,7 +166,7 @@ export const API_SCHEMA = {
 	[ROUTES.QUERY_USER_RANKING]: {
 		input: QueryUserRankingInputSchema,
 		output: QueryUserRankingOutputSchema,
-		method: 'POST',
+		method: 'GET',
 	},
 	[ROUTES.QUERY_CHALLENGE_RECEIVED]: {
 		input: EmptySchema,

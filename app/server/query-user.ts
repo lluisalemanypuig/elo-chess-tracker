@@ -138,11 +138,11 @@ export async function getQueryUserEdit(
 	return output;
 }
 
-export async function postQueryUserRanking(
+export async function getQueryUserRanking(
 	_u: UserSession,
 	input: QueryUserRankingInput,
 ) {
-	debug(logNow(), 'function postQueryUserRanking...');
+	debug(logNow(), 'function getQueryUserRanking...');
 
 	const timeControlId = input.timeControlId;
 
