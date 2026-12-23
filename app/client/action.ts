@@ -58,8 +58,6 @@ export async function serverCall<T extends Route>({
 	query = null,
 }: ActionParams<T>): Promise<ResponseResult<OutputTypeOf<T>>> {
 	const method = methodTypeOf(route);
-	console.log(`Method type: ${method}`);
-
 	let requestUrl: string = route;
 	if (method === 'GET' && isDefined(query)) {
 		const searchParams = new URLSearchParams();
