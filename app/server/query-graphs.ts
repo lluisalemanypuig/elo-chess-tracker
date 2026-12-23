@@ -223,11 +223,11 @@ export async function getQueryGraphOwn(
 	return retrieveGraphUser(user.username, timeControlId);
 }
 
-export async function postQueryGraphFull(
+export async function getQueryGraphFull(
 	{ user }: UserSession,
 	input: QueryGraphFullInput,
 ) {
-	debug(logNow(), 'function postQueryGraphFull...');
+	debug(logNow(), 'function getQueryGraphFull...');
 
 	if (!user.canDo('SEE_GRAPHS')) {
 		throw new PublicError(

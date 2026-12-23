@@ -226,7 +226,7 @@ export const API_SCHEMA = {
 	[ROUTES.QUERY_GRAPH_FULL]: {
 		input: QueryGraphInputFullSchema,
 		output: QueryGraphOutputSchema,
-		method: 'POST',
+		method: 'GET',
 	},
 	[ROUTES.QUERY_HTML_TIME_CONTROLS]: {
 		input: EmptySchema,

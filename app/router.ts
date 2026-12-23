@@ -79,7 +79,7 @@ import {
 	getQueryGameListOwn,
 	getQueryGameListAll,
 } from '@server/query-games';
-import { postQueryGraphFull, getQueryGraphOwn } from '@server/query-graphs';
+import { getQueryGraphFull, getQueryGraphOwn } from '@server/query-graphs';
 import {
 	getQueryHtmlTimeControls,
 	getQueryHtmlTimeControlsUnique,
@@ -292,7 +292,7 @@ defineEndpointActionGet(ROUTES.QUERY_GAME_LIST_OWN, getQueryGameListOwn);
 defineEndpointActionGet(ROUTES.QUERY_GAME_LIST_ALL, getQueryGameListAll);
 
 defineEndpointActionGet(ROUTES.QUERY_GRAPH_OWN, getQueryGraphOwn);
-defineEndpointActionPost(ROUTES.QUERY_GRAPH_FULL, postQueryGraphFull);
+defineEndpointActionGet(ROUTES.QUERY_GRAPH_FULL, getQueryGraphFull);
 
 // query time controls
 defineEndpointHTMX(ROUTES.QUERY_HTML_TIME_CONTROLS, getQueryHtmlTimeControls);
