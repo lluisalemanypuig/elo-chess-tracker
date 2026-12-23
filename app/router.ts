@@ -141,7 +141,7 @@ async function defineEndpointActionPost<R extends Route>(
 
 async function defineEndpointActionGet<R extends Route>(
 	route: R,
-	action: (u: UserSession) => Promise<OutputTypeOf<R>>,
+	action: (u: UserSession, data: InputTypeOf<R>) => Promise<OutputTypeOf<R>>,
 ) {
 	const method = methodTypeOf(route);
 	if (method !== 'GET') {

@@ -168,7 +168,7 @@ export async function entryPointActionPost<R extends Route>(
 
 export async function entryPointActionGet<R extends Route>(
 	route: R,
-	action: (u: UserSession) => Promise<OutputTypeOf<R>>,
+	action: (u: UserSession, data: InputTypeOf<R>) => Promise<OutputTypeOf<R>>,
 	req: Request,
 	res: Response,
 ) {
@@ -191,11 +191,18 @@ export async function entryPointActionGet<R extends Route>(
 
 	try {
 		const inputSchema = inputSchemaOf(route);
-		if (inputSchema !== EmptySchema) {
-			throw new Error(`Expected 'EmptySchema' for entryPointActionGet.`);
+		const inputParse = inputSchema.safeParse(req.query);
+		if (!inputParse.success) {
+			debug(logNow(), 'Data sent by client:');
+			console.log(JSON.stringify(req.query, null, 2));
+			res
+				.status(401)
+				.send('Request input data (URL) sent from client is malformed');
+			return;
 		}
 
-		const actionResult = await action({ user, session });
+		const input = inputParse.data as InputTypeOf<R>;
+		const actionResult = await action({ user, session }, input);
 		if (outputSchemaOf(route) === EmptySchema) {
 			res.status(204).send();
 		} else {
