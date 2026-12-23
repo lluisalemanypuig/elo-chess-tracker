@@ -100,11 +100,11 @@ export async function getQueryUserHome({ user }: UserSession) {
 	return output;
 }
 
-export async function postQueryUserEdit(
+export async function getQueryUserEdit(
 	{ user }: UserSession,
 	input: QueryUserEditInput,
 ) {
-	debug(logNow(), 'function postQueryUserEdit...');
+	debug(logNow(), 'function getQueryUserEdit...');
 
 	if (!user.canDo('EDIT_USER')) {
 		throw new PublicError(`You do not have enough permissions to edit users.`);
@@ -138,11 +138,11 @@ export async function postQueryUserEdit(
 	return output;
 }
 
-export async function postQueryUserRanking(
+export async function getQueryUserRanking(
 	_u: UserSession,
 	input: QueryUserRankingInput,
 ) {
-	debug(logNow(), 'function postQueryUserRanking...');
+	debug(logNow(), 'function getQueryUserRanking...');
 
 	const timeControlId = input.timeControlId;
 

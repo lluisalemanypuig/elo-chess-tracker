@@ -76,20 +76,20 @@ import {
 	getQueryChallengesPendingResultSetReferee,
 } from '@server/query-challenges';
 import {
-	postQueryGameListAll,
-	postQueryGameListOwn,
+	getQueryGameListOwn,
+	getQueryGameListAll,
 } from '@server/query-games';
-import { postQueryGraphFull, postQueryGraphOwn } from '@server/query-graphs';
+import { getQueryGraphFull, getQueryGraphOwn } from '@server/query-graphs';
 import {
 	getQueryHtmlTimeControls,
 	getQueryHtmlTimeControlsUnique,
 } from '@server/query-time-control';
 import {
 	getQueryHtmlUserList,
+	getQueryUserEdit,
 	getQueryUserHome,
 	getQueryUserList,
-	postQueryUserEdit,
-	postQueryUserRanking,
+	getQueryUserRanking,
 } from '@server/query-user';
 import { getPageUserEdit, postUserEdit } from '@server/users-edit';
 import { getPageUserCreate, postUserCreate } from '@server/users-new';
@@ -141,7 +141,7 @@ async function defineEndpointActionPost<R extends Route>(
 
 async function defineEndpointActionGet<R extends Route>(
 	route: R,
-	action: (u: UserSession) => Promise<OutputTypeOf<R>>,
+	action: (u: UserSession, data: InputTypeOf<R>) => Promise<OutputTypeOf<R>>,
 ) {
 	const method = methodTypeOf(route);
 	if (method !== 'GET') {
@@ -254,8 +254,8 @@ router.get(ROUTES.JS_ALL, (req: Request, res: Response) => {
 defineEndpointActionGet(ROUTES.QUERY_USER_HOME, getQueryUserHome);
 defineEndpointActionGet(ROUTES.QUERY_USER_LIST, getQueryUserList);
 defineEndpointHTMX(ROUTES.QUERY_HTML_USER_LIST, getQueryHtmlUserList);
-defineEndpointActionPost(ROUTES.QUERY_USER_EDIT, postQueryUserEdit);
-defineEndpointActionPost(ROUTES.QUERY_USER_RANKING, postQueryUserRanking);
+defineEndpointActionGet(ROUTES.QUERY_USER_EDIT, getQueryUserEdit);
+defineEndpointActionGet(ROUTES.QUERY_USER_RANKING, getQueryUserRanking);
 
 // sending, receiving, accepting, setting result of challenges
 defineEndpointActionGet(
@@ -288,11 +288,11 @@ defineEndpointActionGet(
 	getQueryChallengesPendingResultAgreeReferee,
 );
 
-defineEndpointActionPost(ROUTES.QUERY_GAME_LIST_OWN, postQueryGameListOwn);
-defineEndpointActionPost(ROUTES.QUERY_GAME_LIST_ALL, postQueryGameListAll);
+defineEndpointActionGet(ROUTES.QUERY_GAME_LIST_OWN, getQueryGameListOwn);
+defineEndpointActionGet(ROUTES.QUERY_GAME_LIST_ALL, getQueryGameListAll);
 
-defineEndpointActionPost(ROUTES.QUERY_GRAPH_OWN, postQueryGraphOwn);
-defineEndpointActionPost(ROUTES.QUERY_GRAPH_FULL, postQueryGraphFull);
+defineEndpointActionGet(ROUTES.QUERY_GRAPH_OWN, getQueryGraphOwn);
+defineEndpointActionGet(ROUTES.QUERY_GRAPH_FULL, getQueryGraphFull);
 
 // query time controls
 defineEndpointHTMX(ROUTES.QUERY_HTML_TIME_CONTROLS, getQueryHtmlTimeControls);

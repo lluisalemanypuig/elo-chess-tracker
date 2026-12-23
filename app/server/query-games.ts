@@ -165,11 +165,11 @@ function filterGameList(
 	return dataToReturn;
 }
 
-export async function postQueryGameListOwn(
+export async function getQueryGameListOwn(
 	{ user }: UserSession,
 	input: QueryGamesListOwnInput,
 ) {
-	debug(logNow(), 'function postQueryGameListOwn...');
+	debug(logNow(), 'function getQueryGameListOwn...');
 
 	const timeControlId = input.timeControlId;
 
@@ -253,11 +253,11 @@ function mergeByDate(
 	return v3;
 }
 
-export async function postQueryGameListAll(
+export async function getQueryGameListAll(
 	{ user }: UserSession,
 	input: QueryGamesListAllInput,
 ) {
-	debug(logNow(), 'function postQueryGameListAll...');
+	debug(logNow(), 'function getQueryGameListAll...');
 
 	if (!user.canDo('SEE_GAMES')) {
 		throw new PublicError(

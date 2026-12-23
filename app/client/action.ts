@@ -31,7 +31,7 @@ import {
 	outputSchemaOf,
 } from '@common/api/schemas-endpoints';
 import { InputTypeOf, OutputTypeOf } from '@common/api/types';
-import { isNotDefined } from '@common/utils/is-defined';
+import { isDefined } from '@common/utils/is-defined';
 
 type ResponseResultError = {
 	message: string;
@@ -49,27 +49,35 @@ type ResponseResult<T> =
 interface ActionParams<T extends Route> {
 	route: T;
 	body?: InputTypeOf<T> | undefined | null;
+	query?: InputTypeOf<T> | undefined | null;
 }
 
 export async function serverCall<T extends Route>({
 	route,
 	body = null,
+	query = null,
 }: ActionParams<T>): Promise<ResponseResult<OutputTypeOf<T>>> {
 	const method = methodTypeOf(route);
-	let response: Response;
-
-	if (isNotDefined(body)) {
-		response = await fetch(route, {
-			method: method,
-			headers: { 'Content-type': 'application/json; charset=UTF-8' },
-		});
-	} else {
-		response = await fetch(route, {
-			method: method,
-			body: JSON.stringify(body, null, ''),
-			headers: { 'Content-type': 'application/json; charset=UTF-8' },
-		});
+	let requestUrl: string = route;
+	if (method === 'GET' && isDefined(query)) {
+		const searchParams = new URLSearchParams();
+		for (const [key, value] of Object.entries(query)) {
+			searchParams.append(key, String(value));
+		}
+		const queryString = searchParams.toString();
+		if (queryString !== '') {
+			requestUrl += `?${queryString}`;
+		}
 	}
+
+	const request: RequestInit = {
+		method,
+		headers: { 'Content-type': 'application/json; charset=UTF-8' },
+	};
+	if (method === 'POST' && isDefined(body)) {
+		request.body = JSON.stringify(body, null, '');
+	}
+	const response = await fetch(requestUrl, request);
 
 	if (response.status >= 400) {
 		const msg = await response.text();

@@ -207,11 +207,11 @@ function retrieveGraphFull(
 	return { nodes: listNodes, edges: listEdges };
 }
 
-export async function postQueryGraphOwn(
+export async function getQueryGraphOwn(
 	{ user }: UserSession,
 	input: QueryGraphOwnInput,
 ) {
-	debug(logNow(), 'function postQueryGraphOwn...');
+	debug(logNow(), 'function getQueryGraphOwn...');
 
 	const timeControlId = input.timeControlId;
 
@@ -223,11 +223,11 @@ export async function postQueryGraphOwn(
 	return retrieveGraphUser(user.username, timeControlId);
 }
 
-export async function postQueryGraphFull(
+export async function getQueryGraphFull(
 	{ user }: UserSession,
 	input: QueryGraphFullInput,
 ) {
-	debug(logNow(), 'function postQueryGraphFull...');
+	debug(logNow(), 'function getQueryGraphFull...');
 
 	if (!user.canDo('SEE_GRAPHS')) {
 		throw new PublicError(

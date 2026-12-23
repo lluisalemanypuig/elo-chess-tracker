@@ -103,7 +103,7 @@ async function loadGraph() {
 	// "query" the server
 	const response = await serverCall({
 		route: queryToServer,
-		body: {
+		query: {
 			timeControlId: timeControlId,
 		},
 	});
