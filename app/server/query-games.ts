@@ -253,11 +253,11 @@ function mergeByDate(
 	return v3;
 }
 
-export async function postQueryGameListAll(
+export async function getQueryGameListAll(
 	{ user }: UserSession,
 	input: QueryGamesListAllInput,
 ) {
-	debug(logNow(), 'function postQueryGameListAll...');
+	debug(logNow(), 'function getQueryGameListAll...');
 
 	if (!user.canDo('SEE_GAMES')) {
 		throw new PublicError(
