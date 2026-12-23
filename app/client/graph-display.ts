@@ -101,12 +101,19 @@ async function loadGraph() {
 	})();
 
 	// "query" the server
-	const response = await serverCall({
-		route: queryToServer,
-		body: {
-			timeControlId: timeControlId,
-		},
-	});
+	const input = {
+		timeControlId: timeControlId,
+	};
+	const response =
+		queryToServer === ROUTES.QUERY_GRAPH_OWN
+			? await serverCall({
+					route: ROUTES.QUERY_GRAPH_OWN,
+					query: input,
+				})
+			: await serverCall({
+					route: ROUTES.QUERY_GRAPH_FULL,
+					body: input,
+				});
 	if (response.status === 'error') {
 		alert(messageFromResponse(response));
 		return;

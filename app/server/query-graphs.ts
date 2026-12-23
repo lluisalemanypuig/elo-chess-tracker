@@ -207,11 +207,11 @@ function retrieveGraphFull(
 	return { nodes: listNodes, edges: listEdges };
 }
 
-export async function postQueryGraphOwn(
+export async function getQueryGraphOwn(
 	{ user }: UserSession,
 	input: QueryGraphOwnInput,
 ) {
-	debug(logNow(), 'function postQueryGraphOwn...');
+	debug(logNow(), 'function getQueryGraphOwn...');
 
 	const timeControlId = input.timeControlId;
 

@@ -221,7 +221,7 @@ export const API_SCHEMA = {
 	[ROUTES.QUERY_GRAPH_OWN]: {
 		input: QueryGraphInputOwnSchema,
 		output: QueryGraphOutputSchema,
-		method: 'POST',
+		method: 'GET',
 	},
 	[ROUTES.QUERY_GRAPH_FULL]: {
 		input: QueryGraphInputFullSchema,
