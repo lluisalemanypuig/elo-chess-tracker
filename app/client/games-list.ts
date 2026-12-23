@@ -218,7 +218,7 @@ async function fillGamesListTimeControl(timeControlId: TimeControlId) {
 	} else if (val === 'own') {
 		response = await serverCall({
 			route: ROUTES.QUERY_GAME_LIST_OWN,
-			body: {
+			query: {
 				timeControlId: timeControlId,
 			},
 		});

@@ -76,8 +76,8 @@ import {
 	getQueryChallengesPendingResultSetReferee,
 } from '@server/query-challenges';
 import {
+	getQueryGameListOwn,
 	postQueryGameListAll,
-	postQueryGameListOwn,
 } from '@server/query-games';
 import { postQueryGraphFull, postQueryGraphOwn } from '@server/query-graphs';
 import {
@@ -288,7 +288,7 @@ defineEndpointActionGet(
 	getQueryChallengesPendingResultAgreeReferee,
 );
 
-defineEndpointActionPost(ROUTES.QUERY_GAME_LIST_OWN, postQueryGameListOwn);
+defineEndpointActionGet(ROUTES.QUERY_GAME_LIST_OWN, getQueryGameListOwn);
 defineEndpointActionPost(ROUTES.QUERY_GAME_LIST_ALL, postQueryGameListAll);
 
 defineEndpointActionPost(ROUTES.QUERY_GRAPH_OWN, postQueryGraphOwn);

@@ -211,7 +211,7 @@ export const API_SCHEMA = {
 	[ROUTES.QUERY_GAME_LIST_OWN]: {
 		input: QueryGamesListOwnInputSchema,
 		output: QueryGamesListOutputSchema,
-		method: 'POST',
+		method: 'GET',
 	},
 	[ROUTES.QUERY_GAME_LIST_ALL]: {
 		input: QueryGamesListAllInputSchema,

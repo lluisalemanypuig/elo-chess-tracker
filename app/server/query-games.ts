@@ -165,11 +165,11 @@ function filterGameList(
 	return dataToReturn;
 }
 
-export async function postQueryGameListOwn(
+export async function getQueryGameListOwn(
 	{ user }: UserSession,
 	input: QueryGamesListOwnInput,
 ) {
-	debug(logNow(), 'function postQueryGameListOwn...');
+	debug(logNow(), 'function getQueryGameListOwn...');
 
 	const timeControlId = input.timeControlId;
 
