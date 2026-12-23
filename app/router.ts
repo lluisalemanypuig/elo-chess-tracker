@@ -86,9 +86,9 @@ import {
 } from '@server/query-time-control';
 import {
 	getQueryHtmlUserList,
+	getQueryUserEdit,
 	getQueryUserHome,
 	getQueryUserList,
-	postQueryUserEdit,
 	postQueryUserRanking,
 } from '@server/query-user';
 import { getPageUserEdit, postUserEdit } from '@server/users-edit';
@@ -254,7 +254,7 @@ router.get(ROUTES.JS_ALL, (req: Request, res: Response) => {
 defineEndpointActionGet(ROUTES.QUERY_USER_HOME, getQueryUserHome);
 defineEndpointActionGet(ROUTES.QUERY_USER_LIST, getQueryUserList);
 defineEndpointHTMX(ROUTES.QUERY_HTML_USER_LIST, getQueryHtmlUserList);
-defineEndpointActionPost(ROUTES.QUERY_USER_EDIT, postQueryUserEdit);
+defineEndpointActionGet(ROUTES.QUERY_USER_EDIT, getQueryUserEdit);
 defineEndpointActionPost(ROUTES.QUERY_USER_RANKING, postQueryUserRanking);
 
 // sending, receiving, accepting, setting result of challenges

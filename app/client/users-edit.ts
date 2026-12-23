@@ -60,7 +60,7 @@ async function userWasChanged(_event: any) {
 		const userId = (usernameOption as HTMLOptionElement).id;
 		const response = await serverCall({
 			route: ROUTES.QUERY_USER_EDIT,
-			body: {
+			query: {
 				u: toPlayerPublicId(userId),
 			},
 		});

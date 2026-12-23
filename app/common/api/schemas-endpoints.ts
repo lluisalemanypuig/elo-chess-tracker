@@ -161,7 +161,7 @@ export const API_SCHEMA = {
 	[ROUTES.QUERY_USER_EDIT]: {
 		input: QueryUserEditInputSchema,
 		output: QueryUserEditOutputSchema,
-		method: 'POST',
+		method: 'GET',
 	},
 	[ROUTES.QUERY_USER_RANKING]: {
 		input: QueryUserRankingInputSchema,
