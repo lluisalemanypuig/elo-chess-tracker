@@ -130,6 +130,11 @@ async function fillOwnInfo() {
 	// add hrefs according to the user's permissions.
 	fillActionLinks(data.actions, data.roles);
 
+	const challengeCount = document.getElementById(
+		'open-challenge-count',
+	) as HTMLSpanElement;
+	challengeCount.textContent = `(${data.openChallengeCount})`;
+
 	{
 		let labelNameAndRoles = document.getElementById(
 			'user-name-and-roles',

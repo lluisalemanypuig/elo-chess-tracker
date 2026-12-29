@@ -36,9 +36,11 @@ import {
 import { UserThin } from '@common/models/user-thin';
 import { isNotDefined } from '@common/utils/is-defined';
 import { logNow } from '@common/utils/time';
+import { getChallengesBy } from '@server/managers/challenges';
 import { canUserEditUser } from '@server/managers/user-relationships';
 import { userGetAllNamePublicId } from '@server/managers/users';
 import { UsersManager } from '@server/managers/users-manager';
+import { isPartOfChallenge } from '@server/models/challenge';
 import { PublicError } from '@server/models/error-types/public-error';
 import { TimeControlRating } from '@server/models/time-control-rating';
 import { UserSession } from '@server/models/user';
@@ -96,6 +98,9 @@ export async function getQueryUserHome({ user }: UserSession) {
 		roles: user.roles,
 		actions: user.getActions(),
 		ratings: ratingsUser,
+		openChallengeCount: getChallengesBy(
+			(c) => c.state !== 'COMPLETED' && isPartOfChallenge(c, user),
+		).length,
 	};
 	return output;
 }

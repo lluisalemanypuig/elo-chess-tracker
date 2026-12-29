@@ -75,6 +75,7 @@ export const QueryUserHomeOutputSchema = z
 		roles: UserRoleArraySchema,
 		actions: UserActionArraySchema,
 		ratings: z.array(TimeControlAndRatingSchema),
+		openChallengeCount: z.int().nonnegative(),
 	})
 	.strict();
 
