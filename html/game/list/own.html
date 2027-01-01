@@ -55,6 +55,16 @@ Full source code of elo-chess-tracker:
 					</select>
 				</div>
 
+				<div class="label-select">
+					<label for="select-page-size">Games per page:</label>
+					<select class="select-basic" id="select-page-size">
+						<option value="10" selected>10</option>
+						<option value="20">20</option>
+						<option value="50">50</option>
+						<option value="100">100</option>
+					</select>
+				</div>
+
 				<div>
 					<table class="table-games" id="table-games" value="own">
 						<thead>
@@ -69,6 +79,26 @@ Full source code of elo-chess-tracker:
 						</thead>
 						<tbody></tbody>
 					</table>
+				</div>
+
+				<div class="pagination-controls" id="pagination-controls">
+					<button
+						type="button"
+						class="button-pagination"
+						id="button-page-prev"
+						disabled
+					>
+						Previous
+					</button>
+					<span id="pagination-info">Page 1 of 1</span>
+					<button
+						type="button"
+						class="button-pagination"
+						id="button-page-next"
+						disabled
+					>
+						Next
+					</button>
 				</div>
 			</div>
 

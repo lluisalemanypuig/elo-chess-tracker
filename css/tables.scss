@@ -86,3 +86,12 @@ td {
 	padding: 5px;
 	text-align: center;
 }
+
+/* pagination-controls */
+
+.pagination-controls {
+	@include main.flex-center;
+
+	gap: 12px;
+	margin-top: 10px;
+}

@@ -20,6 +20,13 @@ Full source code of elo-chess-tracker:
 */
 
 import { messageFromResponse, serverCall } from '@client/action';
+import {
+	DEFAULT_PAGE_SIZE,
+	PageSize,
+	paginateItems,
+	parsePageSize,
+} from '@client/games-pagination';
+import { QueryGamesListOutput } from '@common/api/schemas/query-games';
 import { ROUTES } from '@common/api/routes';
 import { GameId } from '@common/models/game-id';
 import { resultFromTextToValue } from '@common/models/game-result';
@@ -130,7 +137,7 @@ async function buttonDeleteGameOnClick(event: any) {
 		return;
 	}
 
-	fillGamesListTimeControl(previousTimeControlId);
+	fillGamesListTimeControl(previousTimeControlId, false);
 }
 
 function newCellButtonDeleteGame(gameId: string) {
@@ -203,39 +210,17 @@ function newCellTextInput(gameId: string, title: string) {
 	return cell;
 }
 
-async function fillGamesListTimeControl(timeControlId: TimeControlId) {
+let loadedGames: QueryGamesListOutput = [];
+let currentPage = 1;
+let currentPageSize: PageSize = DEFAULT_PAGE_SIZE;
+
+function renderGamesPage() {
 	let table = document.getElementById('table-games') as HTMLTableElement;
-	const val = table.getAttribute('value');
-
-	let response;
-	if (val === 'all') {
-		response = await serverCall({
-			route: ROUTES.QUERY_GAME_LIST_ALL,
-			query: {
-				timeControlId: timeControlId,
-			},
-		});
-	} else if (val === 'own') {
-		response = await serverCall({
-			route: ROUTES.QUERY_GAME_LIST_OWN,
-			query: {
-				timeControlId: timeControlId,
-			},
-		});
-	} else {
-		alert(`Wrong value for list '${val}'.`);
-		return;
-	}
-
-	if (response.status === 'error') {
-		alert(messageFromResponse(response));
-		return;
-	}
-
-	const games = response.value;
+	const slice = paginateItems(loadedGames, currentPage, currentPageSize);
+	currentPage = slice.currentPage;
 
 	let newTbody = document.createElement('tbody');
-	for (const g of games) {
+	for (const g of slice.items) {
 		let row = document.createElement('tr');
 
 		if (g.editable) {
@@ -282,6 +267,64 @@ async function fillGamesListTimeControl(timeControlId: TimeControlId) {
 
 	let oldTbody = table.getElementsByTagName('tbody')[0] as HTMLElement;
 	oldTbody.parentNode?.replaceChild(newTbody, oldTbody);
+
+	const prevButton = document.getElementById(
+		'button-page-prev',
+	) as HTMLButtonElement | null;
+	if (prevButton !== null) {
+		prevButton.disabled = slice.currentPage <= 1;
+	}
+
+	const nextButton = document.getElementById(
+		'button-page-next',
+	) as HTMLButtonElement | null;
+	if (nextButton !== null) {
+		nextButton.disabled = slice.currentPage >= slice.totalPages;
+	}
+
+	const paginationInfo = document.getElementById('pagination-info');
+	if (paginationInfo !== null) {
+		paginationInfo.textContent = `Page ${slice.currentPage} of ${slice.totalPages}`;
+	}
+}
+
+async function fillGamesListTimeControl(
+	timeControlId: TimeControlId,
+	resetPage: boolean = true,
+) {
+	let table = document.getElementById('table-games') as HTMLTableElement;
+	const val = table.getAttribute('value');
+
+	let response;
+	if (val === 'all') {
+		response = await serverCall({
+			route: ROUTES.QUERY_GAME_LIST_ALL,
+			query: {
+				timeControlId: timeControlId,
+			},
+		});
+	} else if (val === 'own') {
+		response = await serverCall({
+			route: ROUTES.QUERY_GAME_LIST_OWN,
+			query: {
+				timeControlId: timeControlId,
+			},
+		});
+	} else {
+		alert(`Wrong value for list '${val}'.`);
+		return;
+	}
+
+	if (response.status === 'error') {
+		alert(messageFromResponse(response));
+		return;
+	}
+
+	loadedGames = response.value;
+	if (resetPage) {
+		currentPage = 1;
+	}
+	renderGamesPage();
 }
 
 async function fillGamesList(_event: any) {
@@ -291,11 +334,45 @@ async function fillGamesList(_event: any) {
 	const timeControlId = selectTimeControl.options[
 		selectTimeControl.selectedIndex
 	].value as TimeControlId;
-	fillGamesListTimeControl(timeControlId);
+	fillGamesListTimeControl(timeControlId, true);
 }
 
 window.onload = async function () {
-	fillGamesListTimeControl('' as TimeControlId);
+	let pageSizeSelect = document.getElementById(
+		'select-page-size',
+	) as HTMLSelectElement | null;
+	if (pageSizeSelect !== null) {
+		currentPageSize = parsePageSize(pageSizeSelect.value);
+		pageSizeSelect.onchange = () => {
+			currentPageSize = parsePageSize(pageSizeSelect.value);
+			currentPage = 1;
+			renderGamesPage();
+		};
+	}
+
+	let prevButton = document.getElementById(
+		'button-page-prev',
+	) as HTMLButtonElement | null;
+	if (prevButton !== null) {
+		prevButton.onclick = () => {
+			if (currentPage > 1) {
+				currentPage -= 1;
+				renderGamesPage();
+			}
+		};
+	}
+
+	let nextButton = document.getElementById(
+		'button-page-next',
+	) as HTMLButtonElement | null;
+	if (nextButton !== null) {
+		nextButton.onclick = () => {
+			currentPage += 1;
+			renderGamesPage();
+		};
+	}
+
+	fillGamesListTimeControl('' as TimeControlId, true);
 
 	let timeControl = document.getElementById(
 		'select-time-control',
