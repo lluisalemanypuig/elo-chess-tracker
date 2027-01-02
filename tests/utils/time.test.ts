@@ -24,10 +24,15 @@ Contact:
 */
 
 import {
+	DateMajorBoundSchema,
 	dateFullToMajor,
 	dateFullToMinor,
 	dateSplitMajorMinor,
+	isDateMajor,
+	isDateMajorInInterval,
+	isDateMajorIntervalEmpty,
 	toDateFull,
+	toDateMajor,
 } from '@common/utils/time';
 import { numberToString } from '@server/utils/misc';
 
@@ -178,5 +183,81 @@ describe('date-to-string conversions', () => {
 		expect(dateSplitMajorMinor(toDateFull('2022-10-21..10:01:10:333'))).toEqual(
 			['2022-10-21', '10:01:10:333'],
 		);
+	});
+});
+
+describe('date validation', () => {
+	test('valid dates', () => {
+		expect(isDateMajor('2025-01-19')).toBe(true);
+		expect(isDateMajor('2024-02-29')).toBe(true);
+		expect(isDateMajor('1999-12-31')).toBe(true);
+	});
+
+	test('invalid dates', () => {
+		expect(isDateMajor('')).toBe(false);
+		expect(isDateMajor('2025-1-9')).toBe(false);
+		expect(isDateMajor('2025-13-01')).toBe(false);
+		expect(isDateMajor('2025-02-30')).toBe(false);
+		expect(isDateMajor('2023-02-29')).toBe(false);
+		expect(isDateMajor('19-01-2025')).toBe(false);
+		expect(isDateMajor('2025-01-19..10:00:00')).toBe(false);
+		expect(isDateMajor('yesterday')).toBe(false);
+	});
+
+	test('date bound schema', () => {
+		expect(DateMajorBoundSchema.safeParse('').success).toBe(true);
+		expect(DateMajorBoundSchema.safeParse('2025-01-19').success).toBe(true);
+		expect(DateMajorBoundSchema.safeParse('2025-02-30').success).toBe(false);
+		expect(DateMajorBoundSchema.safeParse('2025-01-19..00:00').success).toBe(
+			false,
+		);
+		expect(DateMajorBoundSchema.safeParse(20250119).success).toBe(false);
+	});
+});
+
+describe('date intervals', () => {
+	const jan10 = toDateMajor('2025-01-10');
+	const jan15 = toDateMajor('2025-01-15');
+	const jan20 = toDateMajor('2025-01-20');
+
+	test('unbounded interval contains everything', () => {
+		expect(isDateMajorInInterval(jan10, '', '')).toBe(true);
+		expect(isDateMajorInInterval(toDateMajor('1900-01-01'), '', '')).toBe(true);
+		expect(isDateMajorInInterval(toDateMajor('2999-12-31'), '', '')).toBe(true);
+	});
+
+	test('unbounded beginning', () => {
+		expect(isDateMajorInInterval(jan10, '', jan15)).toBe(true);
+		expect(isDateMajorInInterval(jan15, '', jan15)).toBe(true);
+		expect(isDateMajorInInterval(jan20, '', jan15)).toBe(false);
+	});
+
+	test('unbounded end', () => {
+		expect(isDateMajorInInterval(jan10, jan15, '')).toBe(false);
+		expect(isDateMajorInInterval(jan15, jan15, '')).toBe(true);
+		expect(isDateMajorInInterval(jan20, jan15, '')).toBe(true);
+	});
+
+	test('bounded interval is closed', () => {
+		expect(isDateMajorInInterval(jan10, jan10, jan20)).toBe(true);
+		expect(isDateMajorInInterval(jan15, jan10, jan20)).toBe(true);
+		expect(isDateMajorInInterval(jan20, jan10, jan20)).toBe(true);
+		expect(isDateMajorInInterval(jan10, jan15, jan20)).toBe(false);
+		expect(isDateMajorInInterval(jan20, jan10, jan15)).toBe(false);
+	});
+
+	test('single-day interval', () => {
+		expect(isDateMajorInInterval(jan15, jan15, jan15)).toBe(true);
+		expect(isDateMajorInInterval(jan10, jan15, jan15)).toBe(false);
+		expect(isDateMajorInInterval(jan20, jan15, jan15)).toBe(false);
+	});
+
+	test('empty intervals', () => {
+		expect(isDateMajorIntervalEmpty('', '')).toBe(false);
+		expect(isDateMajorIntervalEmpty(jan10, '')).toBe(false);
+		expect(isDateMajorIntervalEmpty('', jan10)).toBe(false);
+		expect(isDateMajorIntervalEmpty(jan10, jan10)).toBe(false);
+		expect(isDateMajorIntervalEmpty(jan10, jan20)).toBe(false);
+		expect(isDateMajorIntervalEmpty(jan20, jan10)).toBe(true);
 	});
 });

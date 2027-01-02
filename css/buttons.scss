@@ -141,6 +141,38 @@ Full source code of elo-chess-tracker:
 	box-shadow: none;
 }
 
+/* button-clear-date */
+
+.button-clear-date {
+	@include main.shape-round;
+	@include main.border-shadow;
+	@include main.font-clear;
+
+	padding: 0.25rem 0.75rem;
+	user-select: none;
+	-webkit-user-select: none;
+	touch-action: manipulation;
+}
+
+.button-clear-date:enabled {
+	@include main.color-background-enabled;
+
+	cursor: pointer;
+}
+
+.button-clear-date:hover {
+	@include main.color-background-hover;
+}
+
+.button-clear-date:focus {
+	outline: 2px solid transparent;
+	outline-offset: 2px;
+}
+
+.button-clear-date:focus-visible {
+	box-shadow: none;
+}
+
 /* button-accept-decline-challenge */
 
 .button-accept-decline-challenge {
