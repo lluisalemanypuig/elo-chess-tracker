@@ -28,6 +28,7 @@ import { SessionId } from '@common/models/session-id';
 import { isNotDefined } from '@common/utils/is-defined';
 import { shuffleArray } from '@common/utils/shuffle-random';
 import { logNow } from '@common/utils/time';
+import { GameWindowsManager } from '@server/managers/game-windows-manager';
 import { SessionIDManager } from '@server/managers/session-id-manager';
 import { UsersManager } from '@server/managers/users-manager';
 import { InternalError } from '@server/models/error-types/internal-error';
@@ -94,6 +95,7 @@ export function sessionIdDelete(session: SessionId) {
 			`    Session of user '${session.publicId}' was found. Deleting...`,
 		);
 		mem.removeSessionId(idx);
+		GameWindowsManager.getInstance().removeWindow(session);
 	} else {
 		debug(logNow(), `    Session of user '${session.publicId}' was not found.`);
 	}
@@ -108,6 +110,7 @@ export function sessionUserDeleteAll(session: SessionId) {
 	debug(logNow(), `Before deleting, '${mem.numSessionIds()}' sessions`);
 
 	mem.removeUserSessions(session.publicId);
+	GameWindowsManager.getInstance().removeUserWindows(session.publicId);
 
 	debug(logNow(), `Currently, '${mem.numSessionIds()}' sessions`);
 }

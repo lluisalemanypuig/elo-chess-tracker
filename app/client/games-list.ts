@@ -21,10 +21,15 @@ Full source code of elo-chess-tracker:
 
 import { messageFromResponse, serverCall } from '@client/action';
 import { ROUTES } from '@common/api/routes';
+import {
+	DefaultGamesWindowSize,
+	GamesWindowSize,
+} from '@common/api/schemas/query-games';
 import { GameId } from '@common/models/game-id';
 import { resultFromTextToValue } from '@common/models/game-result';
 import { TimeControlId } from '@common/models/time-control';
 import { isNotDefined } from '@common/utils/is-defined';
+import { DateMajorBound } from '@common/utils/time';
 import 'htmx.org';
 
 function newTextCell(text: string) {
@@ -110,16 +115,9 @@ function newCellSelectResult(originalResult: string, gameId: string) {
 }
 
 async function buttonDeleteGameOnClick(event: any) {
-	const button = event.target;
+	const button = event.target as HTMLButtonElement;
 
-	let selectTimeControl = document.getElementById(
-		'select-time-control',
-	) as HTMLSelectElement;
-	let previousTimeControlId = selectTimeControl.options[
-		selectTimeControl.selectedIndex
-	].value as TimeControlId;
-
-	const gameId = button.getAttribute('gameId');
+	const gameId = button.getAttribute('gameId') as GameId;
 	const response = await serverCall({
 		route: ROUTES.GAME_DELETE,
 		body: { id: gameId },
@@ -130,9 +128,11 @@ async function buttonDeleteGameOnClick(event: any) {
 		return;
 	}
 
-	fillGamesListTimeControl(previousTimeControlId);
+	// The server does not discard the games it has stored for this session
+	// when a game is deleted, so only update the rows being shown.
+	button.closest('tr')?.remove();
+	showGamesRange();
 }
-
 function newCellButtonDeleteGame(gameId: string) {
 	let button = document.createElement('button') as HTMLButtonElement;
 	button.textContent = 'Delete';
@@ -203,24 +203,77 @@ function newCellTextInput(gameId: string, title: string) {
 	return cell;
 }
 
-async function fillGamesListTimeControl(timeControlId: TimeControlId) {
+// Index of the first game shown, in the list sorted from most to least recent
+let currentOffset: number = 0;
+let currentWindowSize: GamesWindowSize = DefaultGamesWindowSize;
+
+function dateBoundFromInput(inputId: string): DateMajorBound {
+	const input = document.getElementById(inputId) as HTMLInputElement;
+	return input.value as DateMajorBound;
+}
+
+function windowSizeFromSelect(): GamesWindowSize {
+	const select = document.getElementById(
+		'select-window-size',
+	) as HTMLSelectElement;
+	return Number(select.value) as GamesWindowSize;
+}
+
+function showGamesRange() {
+	const table = document.getElementById('table-games') as HTMLTableElement;
+	const numShown = table.tBodies[0].rows.length;
+
+	const span = document.getElementById('span-games-range') as HTMLSpanElement;
+	if (numShown === 0) {
+		span.textContent = 'No games';
+	} else {
+		span.textContent = `Games ${currentOffset + 1} - ${currentOffset + numShown}`;
+	}
+}
+
+function enableNavigationButtons(hasPrevious: boolean, hasNext: boolean) {
+	const setDisabled = (id: string, disabled: boolean) => {
+		(document.getElementById(id) as HTMLButtonElement).disabled = disabled;
+	};
+	setDisabled('button-previous-batch', !hasPrevious);
+	setDisabled('button-previous-game', !hasPrevious);
+	setDisabled('button-next-game', !hasNext);
+	setDisabled('button-next-batch', !hasNext);
+}
+
+/**
+ * @brief Shows a range of the list of games.
+ * @param offset Index of the first game to show.
+ * @param reset Whether the server has to discard the games it stores for this
+ * session. It must be true when the page is loaded, and when any filter changes.
+ */
+async function fillGamesList(offset: number, reset: boolean) {
 	let table = document.getElementById('table-games') as HTMLTableElement;
 	const val = table.getAttribute('value');
+
+	const selectTimeControl = document.getElementById(
+		'select-time-control',
+	) as HTMLSelectElement;
+	const query = {
+		timeControlId: selectTimeControl.options[selectTimeControl.selectedIndex]
+			.value as TimeControlId,
+		startDate: dateBoundFromInput('input-start-date'),
+		endDate: dateBoundFromInput('input-end-date'),
+		windowSize: windowSizeFromSelect(),
+		offset: offset,
+		reset: reset,
+	};
 
 	let response;
 	if (val === 'all') {
 		response = await serverCall({
 			route: ROUTES.QUERY_GAME_LIST_ALL,
-			query: {
-				timeControlId: timeControlId,
-			},
+			query: query,
 		});
 	} else if (val === 'own') {
 		response = await serverCall({
 			route: ROUTES.QUERY_GAME_LIST_OWN,
-			query: {
-				timeControlId: timeControlId,
-			},
+			query: query,
 		});
 	} else {
 		alert(`Wrong value for list '${val}'.`);
@@ -232,7 +285,9 @@ async function fillGamesListTimeControl(timeControlId: TimeControlId) {
 		return;
 	}
 
-	const games = response.value;
+	const games = response.value.games;
+	currentOffset = response.value.offset;
+	currentWindowSize = response.value.windowSize as GamesWindowSize;
 
 	let newTbody = document.createElement('tbody');
 	for (const g of games) {
@@ -282,23 +337,55 @@ async function fillGamesListTimeControl(timeControlId: TimeControlId) {
 
 	let oldTbody = table.getElementsByTagName('tbody')[0] as HTMLElement;
 	oldTbody.parentNode?.replaceChild(newTbody, oldTbody);
+
+	enableNavigationButtons(response.value.hasPrevious, response.value.hasNext);
+	showGamesRange();
 }
 
-async function fillGamesList(_event: any) {
-	const selectTimeControl = document.getElementById(
-		'select-time-control',
-	) as HTMLSelectElement;
-	const timeControlId = selectTimeControl.options[
-		selectTimeControl.selectedIndex
-	].value as TimeControlId;
-	fillGamesListTimeControl(timeControlId);
+function moveToOffset(offset: number) {
+	fillGamesList(Math.max(0, offset), false);
+}
+
+function clearDateInput(inputId: string) {
+	const input = document.getElementById(inputId) as HTMLInputElement;
+	if (input.value === '') {
+		return;
+	}
+	input.value = '';
+	fillGamesList(0, true);
 }
 
 window.onload = async function () {
-	fillGamesListTimeControl('' as TimeControlId);
+	fillGamesList(0, true);
 
-	let timeControl = document.getElementById(
-		'select-time-control',
-	) as HTMLSelectElement;
-	timeControl.onchange = fillGamesList;
+	const onChangeFilter = () => fillGamesList(0, true);
+
+	(
+		document.getElementById('select-time-control') as HTMLSelectElement
+	).onchange = onChangeFilter;
+	(
+		document.getElementById('select-window-size') as HTMLSelectElement
+	).onchange = onChangeFilter;
+	(document.getElementById('input-start-date') as HTMLInputElement).onchange =
+		onChangeFilter;
+	(document.getElementById('input-end-date') as HTMLInputElement).onchange =
+		onChangeFilter;
+
+	(
+		document.getElementById('button-clear-start-date') as HTMLButtonElement
+	).onclick = () => clearDateInput('input-start-date');
+	(
+		document.getElementById('button-clear-end-date') as HTMLButtonElement
+	).onclick = () => clearDateInput('input-end-date');
+
+	(
+		document.getElementById('button-previous-batch') as HTMLButtonElement
+	).onclick = () => moveToOffset(currentOffset - currentWindowSize);
+	(
+		document.getElementById('button-previous-game') as HTMLButtonElement
+	).onclick = () => moveToOffset(currentOffset - 1);
+	(document.getElementById('button-next-game') as HTMLButtonElement).onclick =
+		() => moveToOffset(currentOffset + 1);
+	(document.getElementById('button-next-batch') as HTMLButtonElement).onclick =
+		() => moveToOffset(currentOffset + currentWindowSize);
 };
