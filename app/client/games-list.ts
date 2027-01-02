@@ -25,6 +25,7 @@ import { GameId } from '@common/models/game-id';
 import { resultFromTextToValue } from '@common/models/game-result';
 import { TimeControlId } from '@common/models/time-control';
 import { isNotDefined } from '@common/utils/is-defined';
+import { DateMajorBound } from '@common/utils/time';
 import 'htmx.org';
 
 function newTextCell(text: string) {
@@ -203,9 +204,17 @@ function newCellTextInput(gameId: string, title: string) {
 	return cell;
 }
 
+function dateBoundFromInput(inputId: string): DateMajorBound {
+	const input = document.getElementById(inputId) as HTMLInputElement;
+	return input.value as DateMajorBound;
+}
+
 async function fillGamesListTimeControl(timeControlId: TimeControlId) {
 	let table = document.getElementById('table-games') as HTMLTableElement;
 	const val = table.getAttribute('value');
+
+	const startDate = dateBoundFromInput('input-start-date');
+	const endDate = dateBoundFromInput('input-end-date');
 
 	let response;
 	if (val === 'all') {
@@ -213,6 +222,8 @@ async function fillGamesListTimeControl(timeControlId: TimeControlId) {
 			route: ROUTES.QUERY_GAME_LIST_ALL,
 			query: {
 				timeControlId: timeControlId,
+				startDate: startDate,
+				endDate: endDate,
 			},
 		});
 	} else if (val === 'own') {
@@ -220,6 +231,8 @@ async function fillGamesListTimeControl(timeControlId: TimeControlId) {
 			route: ROUTES.QUERY_GAME_LIST_OWN,
 			query: {
 				timeControlId: timeControlId,
+				startDate: startDate,
+				endDate: endDate,
 			},
 		});
 	} else {
@@ -294,6 +307,15 @@ async function fillGamesList(_event: any) {
 	fillGamesListTimeControl(timeControlId);
 }
 
+function clearDateInput(inputId: string) {
+	const input = document.getElementById(inputId) as HTMLInputElement;
+	if (input.value === '') {
+		return;
+	}
+	input.value = '';
+	fillGamesList(null);
+}
+
 window.onload = async function () {
 	fillGamesListTimeControl('' as TimeControlId);
 
@@ -301,4 +323,22 @@ window.onload = async function () {
 		'select-time-control',
 	) as HTMLSelectElement;
 	timeControl.onchange = fillGamesList;
+
+	let startDate = document.getElementById(
+		'input-start-date',
+	) as HTMLInputElement;
+	startDate.onchange = fillGamesList;
+
+	let endDate = document.getElementById('input-end-date') as HTMLInputElement;
+	endDate.onchange = fillGamesList;
+
+	let clearStartDate = document.getElementById(
+		'button-clear-start-date',
+	) as HTMLButtonElement;
+	clearStartDate.onclick = () => clearDateInput('input-start-date');
+
+	let clearEndDate = document.getElementById(
+		'button-clear-end-date',
+	) as HTMLButtonElement;
+	clearEndDate.onclick = () => clearDateInput('input-end-date');
 };

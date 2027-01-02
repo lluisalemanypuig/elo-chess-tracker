@@ -230,6 +230,14 @@ body {
 	box-sizing: border-box;
 }
 
+.label-select input {
+	@include size-long-width;
+
+	max-height: 30px;
+	padding: 5px;
+	box-sizing: border-box;
+}
+
 /* Label, dropdown select, and input */
 
 .label-select-input {

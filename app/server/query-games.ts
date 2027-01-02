@@ -31,7 +31,14 @@ import {
 } from '@common/api/schemas/query-games';
 import { TimeControlId } from '@common/models/time-control';
 import { isNotDefined } from '@common/utils/is-defined';
-import { DateMajor, logNow } from '@common/utils/time';
+import {
+	DateMajor,
+	DateMajorBound,
+	dateFullToMajor,
+	isDateMajorInInterval,
+	isDateMajorIntervalEmpty,
+	logNow,
+} from '@common/utils/time';
 import { gameArrayFromString } from '@server/io/game';
 import { EnvironmentManager } from '@server/managers/environment-manager';
 import { RatingSystemManager } from '@server/managers/rating-system-manager';
@@ -65,6 +72,8 @@ function increment(g: Game) {
 function filterGameList(
 	user: User,
 	timeControlId: TimeControlId,
+	startDate: DateMajorBound,
+	endDate: DateMajorBound,
 	filterGameRecord: Function,
 	filterGame: Function,
 ): QueryGamesListOutputSingle[] {
@@ -84,7 +93,14 @@ function filterGameList(
 	for (let i = gameRecordFileList.length - 1; i >= 0; --i) {
 		const gameRecordFile = path.join(gamesIdDir, gameRecordFileList[i]);
 
-		if (!filterGameRecord(gameRecordFileList[i])) {
+		if (
+			!isDateMajorInInterval(
+				gameRecordFileList[i] as DateMajor,
+				startDate,
+				endDate,
+			) ||
+			!filterGameRecord(gameRecordFileList[i])
+		) {
 			continue;
 		}
 
@@ -106,7 +122,14 @@ function filterGameList(
 		for (let j = gameSet.length - 1; j >= 0; --j) {
 			const g = gameSet[j];
 
-			if (!filterGame(g)) {
+			if (
+				!isDateMajorInInterval(
+					dateFullToMajor(g.whenPlayed),
+					startDate,
+					endDate,
+				) ||
+				!filterGame(g)
+			) {
 				continue;
 			}
 
@@ -171,7 +194,10 @@ export async function getQueryGameListOwn(
 ) {
 	debug(logNow(), 'function getQueryGameListOwn...');
 
-	const timeControlId = input.timeControlId;
+	const { timeControlId, startDate, endDate } = input;
+	if (isDateMajorIntervalEmpty(startDate, endDate)) {
+		return [];
+	}
 
 	const filterGameFunction = (g: Game): boolean => {
 		return g.isUserInvolved(user.username);
@@ -182,6 +208,8 @@ export async function getQueryGameListOwn(
 		dataToReturn = filterGameList(
 			user,
 			timeControlId,
+			startDate,
+			endDate,
 			(recordId: DateMajor): boolean => {
 				const gameRecordList = user.getGames(timeControlId);
 				return (
@@ -198,6 +226,8 @@ export async function getQueryGameListOwn(
 			const data = filterGameList(
 				user,
 				tid,
+				startDate,
+				endDate,
 				(recordId: DateMajor): boolean => {
 					const gameRecordList = user.getGames(tid);
 					return (
@@ -265,7 +295,10 @@ export async function getQueryGameListAll(
 		);
 	}
 
-	const timeControlId = input.timeControlId;
+	const { timeControlId, startDate, endDate } = input;
+	if (isDateMajorIntervalEmpty(startDate, endDate)) {
+		return [];
+	}
 
 	let manager = UsersManager.getInstance();
 
@@ -273,6 +306,8 @@ export async function getQueryGameListAll(
 		return filterGameList(
 			user,
 			timeControlId,
+			startDate,
+			endDate,
 			(_: DateMajor): boolean => {
 				return true;
 			},
@@ -308,6 +343,8 @@ export async function getQueryGameListAll(
 		const data = filterGameList(
 			user,
 			tid,
+			startDate,
+			endDate,
 			(_: DateMajor): boolean => {
 				return true;
 			},

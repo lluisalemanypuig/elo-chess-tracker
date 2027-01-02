@@ -29,7 +29,7 @@ import {
 	TimeControlNameSchema,
 } from '@common/models/time-control';
 import { UserGivenNameSchema } from '@common/models/user-given-name';
-import { DateFullSchema } from '@common/utils/time';
+import { DateFullSchema, DateMajorBoundSchema } from '@common/utils/time';
 import { z } from 'zod';
 
 // ROUTES.QUERY_GAME_LIST_OWN
@@ -37,6 +37,8 @@ import { z } from 'zod';
 export const QueryGamesListOwnInputSchema = z
 	.object({
 		timeControlId: TimeControlIdSchema,
+		startDate: DateMajorBoundSchema.default(''),
+		endDate: DateMajorBoundSchema.default(''),
 	})
 	.strict();
 
@@ -49,6 +51,8 @@ export type QueryGamesListOwnInput = z.infer<
 export const QueryGamesListAllInputSchema = z
 	.object({
 		timeControlId: TimeControlIdSchema,
+		startDate: DateMajorBoundSchema.default(''),
+		endDate: DateMajorBoundSchema.default(''),
 	})
 	.strict();
 
