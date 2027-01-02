@@ -33,14 +33,11 @@ import { TimeControlId } from '@common/models/time-control';
 import { isNotDefined } from '@common/utils/is-defined';
 import {
 	DateMajor,
-	DateMajorBound,
 	dateFullToMajor,
 	isDateMajorInInterval,
-	isDateMajorIntervalEmpty,
 	logNow,
 } from '@common/utils/time';
-import { gameArrayFromString } from '@server/io/game';
-import { EnvironmentManager } from '@server/managers/environment-manager';
+import { GamesSource, getGameWindow } from '@server/managers/game-windows';
 import { RatingSystemManager } from '@server/managers/rating-system-manager';
 import {
 	canUserDeleteGame,
@@ -51,12 +48,10 @@ import { UsersManager } from '@server/managers/users-manager';
 import { InternalError } from '@server/models/error-types/internal-error';
 import { PublicError } from '@server/models/error-types/public-error';
 import { Game } from '@server/models/game';
+import { GameWindowCriteria, GamesListType } from '@server/models/game-window';
 import { GameNumber, User, UserSession } from '@server/models/user';
-import { readDirectory } from '@server/utils/read-directory';
 import { searchByKey } from '@server/utils/searching';
 import Debug from 'debug';
-import fs from 'fs';
-import path from 'path';
 
 const debug = Debug('ELO_CHESS_TRACKER:serverQueryGames');
 
@@ -69,82 +64,106 @@ function increment(g: Game) {
 	};
 }
 
-function filterGameList(
-	user: User,
-	timeControlId: TimeControlId,
-	startDate: DateMajorBound,
-	endDate: DateMajorBound,
-	filterGameRecord: Function,
-	filterGame: Function,
-): QueryGamesListOutputSingle[] {
-	let dataToReturn: QueryGamesListOutputSingle[] = [];
+function gameToOutput(user: User, g: Game): QueryGamesListOutputSingle {
+	const manager = UsersManager.getInstance();
+	const inc = increment(g);
 
-	const gamesIdDir =
-		EnvironmentManager.getInstance().getDirGamesTimeControl(timeControlId);
-
-	// The files currently existing in the 'gamesDirectory'
-	debug(logNow(), `Reading directory '${gamesIdDir}'...`);
-	const gameRecordFileList = readDirectory(gamesIdDir);
-
-	debug(logNow(), `    Directory contents: '${gameRecordFileList}'`);
-
-	let manager = UsersManager.getInstance();
-
-	for (let i = gameRecordFileList.length - 1; i >= 0; --i) {
-		const gameRecordFile = path.join(gamesIdDir, gameRecordFileList[i]);
-
-		if (
-			!isDateMajorInInterval(
-				gameRecordFileList[i] as DateMajor,
-				startDate,
-				endDate,
-			) ||
-			!filterGameRecord(gameRecordFileList[i])
-		) {
-			continue;
+	const result = ((): string => {
+		if (g.result === 'white_wins') {
+			return '1 - 0';
 		}
-
-		// read the games from the file
-		debug(logNow(), `    Reading game record '${gameRecordFile}'...`);
-		const data = fs.readFileSync(gameRecordFile, 'utf8');
-		debug(logNow(), `        Game record '${gameRecordFile}' read.`);
-		const gameSet = gameArrayFromString(data);
-		if (isNotDefined(gameSet)) {
-			debug(
-				logNow(),
-				`        Game record '${gameRecordFile}' could not be parsed.`,
-			);
-			throw new InternalError(
-				`Game record '${gameRecordFile}' could not be parsed.`,
-			);
+		if (g.result === 'black_wins') {
+			return '0 - 1';
 		}
+		return '1/2 - 1/2';
+	})();
 
-		for (let j = gameSet.length - 1; j >= 0; --j) {
-			const g = gameSet[j];
+	const white = manager.getAllUserDataByPrivateId(g.white);
+	if (isNotDefined(white)) {
+		debug(logNow(), `User with username '${g.white}' could not be found.`);
+		throw new InternalError(
+			`User with username '${g.white}' could not be found.`,
+		);
+	}
+	const black = manager.getAllUserDataByPrivateId(g.black);
+	if (isNotDefined(black)) {
+		debug(logNow(), `User with username '${g.black}' could not be found.`);
+		throw new InternalError(
+			`User with username '${g.black}' could not be found.`,
+		);
+	}
 
+	const isEditable: boolean = canUserEditGame(user, white.user, black.user);
+	const isDeleteable: boolean = canUserDeleteGame(user, white.user, black.user);
+
+	return {
+		id: g.id,
+		title: g.title,
+		white: white.user.getFullName(),
+		black: black.user.getFullName(),
+		result: result,
+		timeControlName: g.timeControlName,
+		date: g.whenPlayed,
+		whiteRating: Math.round(g.whiteRating.rating),
+		blackRating: Math.round(g.blackRating.rating),
+		whiteIncrement: inc.whiteIncrement,
+		blackIncrement: inc.blackIncrement,
+		editable: isEditable,
+		deleteable: isDeleteable,
+	};
+}
+
+function timeControlIdsOf(timeControlId: TimeControlId): TimeControlId[] {
+	if (timeControlId !== '') {
+		return [timeControlId];
+	}
+	return RatingSystemManager.getInstance().getUniqueTimeControlsIds();
+}
+
+function gamesSourceOwn(user: User, criteria: GameWindowCriteria): GamesSource {
+	const { startDate, endDate } = criteria;
+	return {
+		timeControlIds: timeControlIdsOf(criteria.timeControlId),
+		isRecordRelevant: (timeControlId: TimeControlId, record: DateMajor) => {
+			const gameRecordList = user.getGames(timeControlId);
+			return (
+				isDateMajorInInterval(record, startDate, endDate) &&
+				searchByKey(gameRecordList, (r: GameNumber): number => {
+					return record.localeCompare(r.record);
+				}) !== -1
+			);
+		},
+		isGameRelevant: (g: Game) => {
+			return (
+				isDateMajorInInterval(
+					dateFullToMajor(g.whenPlayed),
+					startDate,
+					endDate,
+				) && g.isUserInvolved(user.username)
+			);
+		},
+		toRow: (g: Game) => gameToOutput(user, g),
+	};
+}
+
+function gamesSourceAll(user: User, criteria: GameWindowCriteria): GamesSource {
+	const { startDate, endDate } = criteria;
+	const manager = UsersManager.getInstance();
+	return {
+		timeControlIds: timeControlIdsOf(criteria.timeControlId),
+		isRecordRelevant: (_: TimeControlId, record: DateMajor) => {
+			return isDateMajorInInterval(record, startDate, endDate);
+		},
+		isGameRelevant: (g: Game) => {
 			if (
 				!isDateMajorInInterval(
 					dateFullToMajor(g.whenPlayed),
 					startDate,
 					endDate,
-				) ||
-				!filterGame(g)
+				)
 			) {
-				continue;
+				return false;
 			}
-
-			const inc = increment(g);
-
-			const result = ((): string => {
-				if (g.result === 'white_wins') {
-					return '1 - 0';
-				}
-				if (g.result === 'black_wins') {
-					return '0 - 1';
-				}
-				return '1/2 - 1/2';
-			})();
-
 			const white = manager.getAllUserDataByPrivateId(g.white);
 			if (isNotDefined(white)) {
 				debug(logNow(), `User with username '${g.white}' could not be found.`);
@@ -159,221 +178,75 @@ function filterGameList(
 					`User with username '${g.black}' could not be found.`,
 				);
 			}
+			return canUserSeeGame(user, white.user, black.user);
+		},
+		toRow: (g: Game) => gameToOutput(user, g),
+	};
+}
 
-			const isEditable: boolean = canUserEditGame(user, white.user, black.user);
-			const isDeleteable: boolean = canUserDeleteGame(
-				user,
-				white.user,
-				black.user,
-			);
+function queryGamesList(
+	listType: GamesListType,
+	{ user, session }: UserSession,
+	input: QueryGamesListOwnInput | QueryGamesListAllInput,
+): QueryGamesListOutput {
+	const criteria: GameWindowCriteria = {
+		listType,
+		timeControlId: input.timeControlId,
+		startDate: input.startDate,
+		endDate: input.endDate,
+		windowSize: input.windowSize,
+	};
+	const source =
+		listType === 'own'
+			? gamesSourceOwn(user, criteria)
+			: gamesSourceAll(user, criteria);
 
-			dataToReturn.push({
-				id: g.id,
-				title: g.title,
-				white: white.user.getFullName(),
-				black: black.user.getFullName(),
-				result: result,
-				timeControlName: g.timeControlName,
-				date: g.whenPlayed,
-				whiteRating: Math.round(g.whiteRating.rating),
-				blackRating: Math.round(g.blackRating.rating),
-				whiteIncrement: inc.whiteIncrement,
-				blackIncrement: inc.blackIncrement,
-				editable: isEditable,
-				deleteable: isDeleteable,
-			});
-		}
-	}
+	const { window, offset } = getGameWindow(
+		session,
+		criteria,
+		source,
+		input.offset,
+		input.reset,
+	);
 
-	return dataToReturn;
+	const first = offset - window.serverStartIndex;
+	const games = window.games
+		.slice(first, first + input.windowSize)
+		.map((g) => g.game);
+
+	debug(logNow(), `Returning '${games.length}' games from offset '${offset}'`);
+
+	return {
+		games,
+		offset,
+		windowSize: input.windowSize,
+		hasPrevious: offset > 0,
+		hasNext:
+			offset + input.windowSize <
+				window.serverStartIndex + window.games.length || window.hasMoreOlder,
+	};
 }
 
 export async function getQueryGameListOwn(
-	{ user }: UserSession,
+	userSession: UserSession,
 	input: QueryGamesListOwnInput,
 ) {
 	debug(logNow(), 'function getQueryGameListOwn...');
 
-	const { timeControlId, startDate, endDate } = input;
-	if (isDateMajorIntervalEmpty(startDate, endDate)) {
-		return [];
-	}
-
-	const filterGameFunction = (g: Game): boolean => {
-		return g.isUserInvolved(user.username);
-	};
-
-	let dataToReturn: QueryGamesListOutput = [];
-	if (timeControlId !== '') {
-		dataToReturn = filterGameList(
-			user,
-			timeControlId,
-			startDate,
-			endDate,
-			(recordId: DateMajor): boolean => {
-				const gameRecordList = user.getGames(timeControlId);
-				return (
-					searchByKey(gameRecordList, (r: GameNumber): number => {
-						return recordId.localeCompare(r.record);
-					}) !== -1
-				);
-			},
-			filterGameFunction,
-		);
-	} else {
-		const ratings = RatingSystemManager.getInstance();
-		for (const tid of ratings.getUniqueTimeControlsIds()) {
-			const data = filterGameList(
-				user,
-				tid,
-				startDate,
-				endDate,
-				(recordId: DateMajor): boolean => {
-					const gameRecordList = user.getGames(tid);
-					return (
-						searchByKey(gameRecordList, (r: GameNumber): number => {
-							return recordId.localeCompare(r.record);
-						}) !== -1
-					);
-				},
-				filterGameFunction,
-			);
-			dataToReturn = dataToReturn.concat(data);
-		}
-	}
-
-	debug(
-		logNow(),
-		`Found '${dataToReturn.length}' games involving '${user.username}'`,
-	);
-
-	return dataToReturn;
-}
-
-function mergeByDate(
-	v1: QueryGamesListOutputSingle[],
-	v2: QueryGamesListOutputSingle[],
-): QueryGamesListOutputSingle[] {
-	let v3: QueryGamesListOutputSingle[] = [];
-	let i: number = 0;
-	let j: number = 0;
-	while (i < v1.length && j < v2.length) {
-		const comp = v1[i].date.localeCompare(v2[j].date);
-		if (comp < 0) {
-			v3.push(v2[j]);
-			++j;
-		} else if (comp > 0) {
-			v3.push(v1[i]);
-			++i;
-		} else {
-			v3.push(v1[i]);
-			v3.push(v2[j]);
-			++i;
-			++j;
-		}
-	}
-	while (i < v1.length) {
-		v3.push(v1[i]);
-		++i;
-	}
-	while (j < v2.length) {
-		v3.push(v2[j]);
-		++j;
-	}
-	return v3;
+	return queryGamesList('own', userSession, input);
 }
 
 export async function getQueryGameListAll(
-	{ user }: UserSession,
+	userSession: UserSession,
 	input: QueryGamesListAllInput,
 ) {
 	debug(logNow(), 'function getQueryGameListAll...');
 
-	if (!user.canDo('SEE_GAMES')) {
+	if (!userSession.user.canDo('SEE_GAMES')) {
 		throw new PublicError(
 			'You cannot see the entire list of games in the web.',
 		);
 	}
 
-	const { timeControlId, startDate, endDate } = input;
-	if (isDateMajorIntervalEmpty(startDate, endDate)) {
-		return [];
-	}
-
-	let manager = UsersManager.getInstance();
-
-	if (timeControlId !== '') {
-		return filterGameList(
-			user,
-			timeControlId,
-			startDate,
-			endDate,
-			(_: DateMajor): boolean => {
-				return true;
-			},
-			(g: Game): boolean => {
-				const white = manager.getAllUserDataByPrivateId(g.white);
-				if (isNotDefined(white)) {
-					debug(
-						logNow(),
-						`User with username '${g.white}' could not be found.`,
-					);
-					throw new InternalError(
-						`User with username '${g.white}' could not be found.`,
-					);
-				}
-				const black = manager.getAllUserDataByPrivateId(g.black);
-				if (isNotDefined(black)) {
-					debug(
-						logNow(),
-						`User with username '${g.black}' could not be found.`,
-					);
-					throw new InternalError(
-						`User with username '${g.black}' could not be found.`,
-					);
-				}
-				return canUserSeeGame(user, white.user, black.user);
-			},
-		);
-	}
-
-	let dataToReturn: QueryGamesListOutputSingle[] = [];
-	const ratings = RatingSystemManager.getInstance();
-	for (const tid of ratings.getUniqueTimeControlsIds()) {
-		const data = filterGameList(
-			user,
-			tid,
-			startDate,
-			endDate,
-			(_: DateMajor): boolean => {
-				return true;
-			},
-			(g: Game): boolean => {
-				const white = manager.getAllUserDataByPrivateId(g.white);
-				if (isNotDefined(white)) {
-					debug(
-						logNow(),
-						`User with username '${g.white}' could not be found.`,
-					);
-					throw new InternalError(
-						`User with username '${g.white}' could not be found.`,
-					);
-				}
-				const black = manager.getAllUserDataByPrivateId(g.black);
-				if (isNotDefined(black)) {
-					debug(
-						logNow(),
-						`User with username '${g.black}' could not be found.`,
-					);
-					throw new InternalError(
-						`User with username '${g.black}' could not be found.`,
-					);
-				}
-				return canUserSeeGame(user, white.user, black.user);
-			},
-		);
-		dataToReturn = mergeByDate(dataToReturn, data);
-	}
-
-	return dataToReturn;
+	return queryGamesList('all', userSession, input);
 }

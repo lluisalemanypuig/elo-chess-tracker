@@ -26,6 +26,7 @@ Contact:
 import { ChallengesManager } from '@server/managers/challenges-manager';
 import { ConfigurationManager } from '@server/managers/configuration-manager';
 import { EnvironmentManager } from '@server/managers/environment-manager';
+import { GameWindowsManager } from '@server/managers/game-windows-manager';
 import { GamesManager } from '@server/managers/games-manager';
 import { GraphsManager } from '@server/managers/graphs-manager';
 import { RatingSystemManager } from '@server/managers/rating-system-manager';
@@ -49,5 +50,6 @@ export function clearServer() {
 	SessionIDManager.getInstance().clear();
 	ChallengesManager.getInstance().clear();
 	GamesManager.getInstance().clear();
+	GameWindowsManager.getInstance().clear();
 	GraphsManager.getInstance().clear();
 }

@@ -111,7 +111,7 @@ function makeSession(user: User): UserSession {
 	return { user, session: { token: 'token', publicId: data.publicId } };
 }
 
-function titles(games: QueryGamesListOutput): string[] {
+function titles(games: QueryGamesListOutput['games']): string[] {
 	return games.map((g) => g.title);
 }
 
@@ -125,11 +125,15 @@ async function queryOwn(
 	startDate: string,
 	endDate: string,
 ) {
-	return getQueryGameListOwn(makeSession(user), {
+	const output = await getQueryGameListOwn(makeSession(user), {
 		timeControlId: toTimeControlId(timeControlId),
 		startDate: bound(startDate),
 		endDate: bound(endDate),
+		windowSize: 10,
+		offset: 0,
+		reset: true,
 	});
+	return output.games;
 }
 
 async function queryAll(
@@ -138,11 +142,15 @@ async function queryAll(
 	startDate: string,
 	endDate: string,
 ) {
-	return getQueryGameListAll(makeSession(user), {
+	const output = await getQueryGameListAll(makeSession(user), {
 		timeControlId: toTimeControlId(timeControlId),
 		startDate: bound(startDate),
 		endDate: bound(endDate),
+		windowSize: 10,
+		offset: 0,
+		reset: true,
 	});
+	return output.games;
 }
 
 function addGame(
@@ -180,6 +188,9 @@ describe('Input schemas', () => {
 				timeControlId: 'Blitz',
 				startDate: '',
 				endDate: '',
+				windowSize: 10,
+				offset: 0,
+				reset: false,
 			});
 		});
 
@@ -194,6 +205,9 @@ describe('Input schemas', () => {
 				timeControlId: '',
 				startDate: '',
 				endDate: '',
+				windowSize: 10,
+				offset: 0,
+				reset: false,
 			});
 		});
 
@@ -208,6 +222,9 @@ describe('Input schemas', () => {
 				timeControlId: 'Rapid',
 				startDate: '2024-02-29',
 				endDate: '2025-01-15',
+				windowSize: 10,
+				offset: 0,
+				reset: false,
 			});
 		});
 
@@ -220,6 +237,9 @@ describe('Input schemas', () => {
 				timeControlId: '',
 				startDate: '2025-01-15',
 				endDate: '',
+				windowSize: 10,
+				offset: 0,
+				reset: false,
 			});
 
 			const parse2 = schema.safeParse({
@@ -230,7 +250,72 @@ describe('Input schemas', () => {
 				timeControlId: '',
 				startDate: '',
 				endDate: '2025-01-15',
+				windowSize: 10,
+				offset: 0,
+				reset: false,
 			});
+		});
+
+		test(`'${name}': window parameters are sent as strings`, () => {
+			const parse = schema.safeParse({
+				timeControlId: '',
+				windowSize: '50',
+				offset: '120',
+				reset: 'true',
+			});
+			expect(parse.success).toBe(true);
+			expect(parse.data).toEqual({
+				timeControlId: '',
+				startDate: '',
+				endDate: '',
+				windowSize: 50,
+				offset: 120,
+				reset: true,
+			});
+
+			for (const windowSize of ['10', '20', '50', '100']) {
+				const p = schema.safeParse({ timeControlId: '', windowSize });
+				expect(p.data?.windowSize).toBe(Number(windowSize));
+			}
+			expect(
+				schema.safeParse({ timeControlId: '', reset: 'false' }).data?.reset,
+			).toBe(false);
+		});
+
+		test(`'${name}': malformed window parameters`, () => {
+			for (const windowSize of [
+				'0',
+				'5',
+				'15',
+				'200',
+				'-10',
+				'10.5',
+				'ten',
+				'',
+			]) {
+				expect(
+					schema.safeParse({ timeControlId: '', windowSize }).success,
+				).toBe(false);
+			}
+			for (const offset of ['-1', '1.5', 'first', '', '1e3', '9999999999']) {
+				expect(schema.safeParse({ timeControlId: '', offset }).success).toBe(
+					false,
+				);
+			}
+			for (const reset of ['yes', '1', '', 'TRUE']) {
+				expect(schema.safeParse({ timeControlId: '', reset }).success).toBe(
+					false,
+				);
+			}
+			expect(
+				schema.safeParse({ timeControlId: '', windowSize: 10 }).success,
+			).toBe(false);
+			expect(schema.safeParse({ timeControlId: '', offset: 0 }).success).toBe(
+				false,
+			);
+			expect(schema.safeParse({ timeControlId: '', reset: true }).success).toBe(
+				false,
+			);
 		});
 
 		test(`'${name}': malformed dates`, () => {

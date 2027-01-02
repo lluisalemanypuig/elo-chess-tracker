@@ -173,6 +173,46 @@ Full source code of elo-chess-tracker:
 	box-shadow: none;
 }
 
+/* button-games-navigation */
+
+.button-games-navigation {
+	@include main.shape-round;
+	@include main.border-shadow;
+	@include main.font-clear;
+
+	padding: 0.25rem 0.75rem;
+	user-select: none;
+	-webkit-user-select: none;
+	touch-action: manipulation;
+}
+
+.button-games-navigation:disabled {
+	@include main.color-background-disabled;
+
+	font-weight: 350;
+	cursor: hand;
+}
+
+.button-games-navigation:enabled {
+	@include main.color-background-enabled;
+
+	font-weight: 350;
+	cursor: pointer;
+}
+
+.button-games-navigation:hover:enabled {
+	@include main.color-background-hover;
+}
+
+.button-games-navigation:focus {
+	outline: 2px solid transparent;
+	outline-offset: 2px;
+}
+
+.button-games-navigation:focus-visible {
+	box-shadow: none;
+}
+
 /* button-accept-decline-challenge */
 
 .button-accept-decline-challenge {

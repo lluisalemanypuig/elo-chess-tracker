@@ -67,6 +67,52 @@ Full source code of elo-chess-tracker:
 					<button class="button-clear-date" id="button-clear-end-date">&times;</button>
 				</div>
 
+				<div class="label-select">
+					<label>Games per page:</label>
+					<select class="select-basic" id="select-window-size">
+						<option value="10" selected>10</option>
+						<option value="20">20</option>
+						<option value="50">50</option>
+						<option value="100">100</option>
+					</select>
+				</div>
+
+				<div class="games-navigation">
+					<button
+						class="button-games-navigation"
+						id="button-previous-batch"
+						title="Previous games"
+						disabled
+					>
+						&laquo;
+					</button>
+					<button
+						class="button-games-navigation"
+						id="button-previous-game"
+						title="Previous game"
+						disabled
+					>
+						&lsaquo;
+					</button>
+					<span id="span-games-range"></span>
+					<button
+						class="button-games-navigation"
+						id="button-next-game"
+						title="Next game"
+						disabled
+					>
+						&rsaquo;
+					</button>
+					<button
+						class="button-games-navigation"
+						id="button-next-batch"
+						title="Next games"
+						disabled
+					>
+						&raquo;
+					</button>
+				</div>
+
 				<div>
 					<table class="table-games" id="table-games" value="all">
 						<thead>

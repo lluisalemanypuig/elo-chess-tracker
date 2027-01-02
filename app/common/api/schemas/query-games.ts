@@ -32,14 +32,50 @@ import { UserGivenNameSchema } from '@common/models/user-given-name';
 import { DateFullSchema, DateMajorBoundSchema } from '@common/utils/time';
 import { z } from 'zod';
 
+// Number of games shown at once in the web interface
+
+export const GamesWindowSizes = [10, 20, 50, 100] as const;
+export type GamesWindowSize = (typeof GamesWindowSizes)[number];
+export const DefaultGamesWindowSize: GamesWindowSize = 10;
+
+// Parameters of GET requests are sent as strings.
+
+const GamesWindowSizeSchema = z
+	.enum(['10', '20', '50', '100'])
+	.transform((s) => Number(s) as GamesWindowSize);
+
+const GamesOffsetSchema = z
+	.string()
+	.regex(/^\d{1,9}$/)
+	.transform(Number);
+
+const GamesResetSchema = z
+	.enum(['true', 'false'])
+	.transform((s) => s === 'true');
+
+/**
+ * Parameters shared by the queries of the list of games.
+ *
+ * - startDate and endDate: interval of dates (both inclusive) of the games.
+ * The empty string means that the interval has no lower/upper bound.
+ * - windowSize: number of games to return.
+ * - offset: index of the first game to return, in the list of games sorted
+ * from most to least recent.
+ * - reset: discard the segment of the list the server stores for the session.
+ */
+const QueryGamesListInputShape = {
+	timeControlId: TimeControlIdSchema,
+	startDate: DateMajorBoundSchema.default(''),
+	endDate: DateMajorBoundSchema.default(''),
+	windowSize: GamesWindowSizeSchema.default(DefaultGamesWindowSize),
+	offset: GamesOffsetSchema.default(0),
+	reset: GamesResetSchema.default(false),
+};
+
 // ROUTES.QUERY_GAME_LIST_OWN
 
 export const QueryGamesListOwnInputSchema = z
-	.object({
-		timeControlId: TimeControlIdSchema,
-		startDate: DateMajorBoundSchema.default(''),
-		endDate: DateMajorBoundSchema.default(''),
-	})
+	.object(QueryGamesListInputShape)
 	.strict();
 
 export type QueryGamesListOwnInput = z.infer<
@@ -49,17 +85,12 @@ export type QueryGamesListOwnInput = z.infer<
 // ROUTES.QUERY_GAME_LIST_ALL
 
 export const QueryGamesListAllInputSchema = z
-	.object({
-		timeControlId: TimeControlIdSchema,
-		startDate: DateMajorBoundSchema.default(''),
-		endDate: DateMajorBoundSchema.default(''),
-	})
+	.object(QueryGamesListInputShape)
 	.strict();
 
 export type QueryGamesListAllInput = z.infer<
 	typeof QueryGamesListAllInputSchema
 >;
-
 // ROUTES.QUERY_GAME_LIST_OWN + Routes.QUERY_GAME_LIST_ALL
 
 export const QueryGamesListOutputSingleSchema = z
@@ -84,8 +115,15 @@ export type QueryGamesListOutputSingle = z.infer<
 	typeof QueryGamesListOutputSingleSchema
 >;
 
-export const QueryGamesListOutputSchema = z.array(
-	QueryGamesListOutputSingleSchema,
-);
+export const QueryGamesListOutputSchema = z
+	.object({
+		games: z.array(QueryGamesListOutputSingleSchema),
+		// index of the first game returned, in the list sorted from most to least recent
+		offset: z.number(),
+		windowSize: z.number(),
+		hasPrevious: z.boolean(),
+		hasNext: z.boolean(),
+	})
+	.strict();
 
 export type QueryGamesListOutput = z.infer<typeof QueryGamesListOutputSchema>;

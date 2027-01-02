@@ -238,6 +238,20 @@ body {
 	box-sizing: border-box;
 }
 
+/* Buttons to move through a list */
+
+.games-navigation {
+	@include flex-start;
+
+	gap: 5px;
+	margin-bottom: 15px;
+}
+
+.games-navigation span {
+	min-width: 150px;
+	text-align: center;
+}
+
 /* Label, dropdown select, and input */
 
 .label-select-input {
